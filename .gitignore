@@ -1,0 +1,31 @@
+# Build & release outputs
+/target/
+/dist/
+/backups/
+
+# Compiled Windows binaries & debug symbols
+*.exe
+*.pdb
+*.msi
+*.ilk
+*.exp
+
+# Agent, editor & IDE directories
+/.agents/
+/.agent/
+/.claude/
+/.cursor/
+/.vscode/
+/.idea/
+
+# Environment, secrets & logs
+.env
+.env.*
+*.key
+*.pem
+*.log
+
+# OS metadata
+Thumbs.db
+.DS_Store
+Desktop.ini

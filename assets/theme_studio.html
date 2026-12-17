@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Настройки Veil</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-primary: #12161b;
+      --bg-surface: #1a2027;
+      --bg-primary-alpha: rgba(18, 22, 27, 0.88);
+      --bg-surface-alpha: rgba(26, 32, 39, 0.94);
+      --text-primary: #e8eef4;
+      --text-muted: #96a5b4;
+      --accent: #43c0cc;
+      --accent-soft: rgba(67, 192, 204, 0.14);
+      --on-accent: #091217;
+      --border-color: #2b343f;
+      --font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+      --font-size: 13px;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      accent-color: var(--accent);
+      scrollbar-color: var(--border-color) transparent;
+    }
+
+    @supports not (scrollbar-color: auto) {
+      body { scrollbar-width: auto; }
+      body::-webkit-scrollbar { width: 8px; }
+      body::-webkit-scrollbar-thumb { background: var(--border-color); }
+      body::-webkit-scrollbar-track { background: transparent; }
+    }
+
+    @supports not (accent-color: auto) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 4px;
+        background: var(--border-color);
+        border-radius: 2px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent);
+        margin-top: -5px;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-primary-alpha);
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      line-height: 1.45;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    button, select, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    .studio {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      border-left: 1px solid var(--border-color);
+    }
+
+    /* Header: title + close, then the two-way section switch */
+    .studio-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 4px;
+    }
+
+    .studio-title {
+      font-size: 1.15em;
+      font-weight: 700;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+
+    .icon-btn {
+      display: inline-grid;
+      place-items: center;
+      inline-size: 28px;
+      block-size: 28px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .icon-btn svg {
+      inline-size: 16px;
+      block-size: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-btn:hover { background: var(--accent-soft); color: var(--text-primary); }
+
+    .nav {
+      display: flex;
+      gap: 20px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .nav-btn {
+      padding: 8px 0 9px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-btn:hover { color: var(--text-primary); }
+
+    .nav-btn[aria-pressed="true"] {
+      color: var(--text-primary);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 20px;
+    }
+
+    .panel[hidden] { display: none; }
+
+    /* Flat inspector sections: hairline between, more space above heading than below */
+    .section { padding: 20px 0 18px; }
+    .section + .section { border-top: 1px solid var(--border-color); }
+
+    .section > h2 {
+      font-size: 1em;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      text-wrap: balance;
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack + .stack { margin-top: 16px; }
+
+    /* Presets: one row each, name and swatch strip, selection read from a check ring */
+    .presets { display: flex; flex-direction: column; }
+
+    .preset {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-block-size: 36px;
+      padding: 6px 8px;
+      margin-inline: -8px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      text-align: left;
+    }
+
+    .preset:hover { background: var(--accent-soft); }
+
+    .preset[aria-pressed="true"] { font-weight: 600; background: var(--accent-soft); }
+
+    .preset-name { display: inline-flex; align-items: center; gap: 8px; }
+
+    .preset-name svg {
+      inline-size: 14px;
+      block-size: 14px;
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+    }
+
+    .preset[aria-pressed="true"] .preset-name svg { opacity: 1; }
+
+    .swatches { display: flex; }
+
+    .swatch {
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--text-muted);
+    }
+
+    .swatch + .swatch { margin-inline-start: -4px; }
+
+    /* Accent quick picks */
+    .accent-row { display: flex; gap: 10px; align-items: center; }
+
+    .accent-chip {
+      inline-size: 24px;
+      block-size: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--text-muted);
+      padding: 0;
+    }
+
+    .accent-chip[aria-pressed="true"] {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    /* Field rows */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .field-val {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-block-size: 32px;
+    }
+
+    input[type="color"] {
+      inline-size: 36px;
+      block-size: 24px;
+      padding: 0;
+      border: 1px solid var(--text-muted);
+      border-radius: var(--radius-sm);
+      background: transparent;
+    }
+
+    select, input[type="text"] {
+      inline-size: 100%;
+      block-size: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--text-muted);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    input[type="text"]::placeholder { color: var(--text-muted); opacity: 1; }
+
+    input[type="range"] { inline-size: 100%; }
+
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .check input { margin-top: 2px; flex: none; }
+
+    /* Window effect: one exclusive group of three */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .segmented button {
+      min-block-size: 32px;
+      border: 1px solid var(--text-muted);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .segmented button:hover { color: var(--text-primary); background: var(--accent-soft); }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      flex: 1;
+      min-block-size: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--text-muted);
+      background: transparent;
+      color: var(--text-primary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--accent-soft); }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    /* Telemetry ledger */
+    .ledger { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; column-gap: 12px; }
+    .ledger dt { color: var(--text-muted); }
+    .ledger dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .route {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .route span { color: var(--text-muted); }
+
+    .route code {
+      font-family: var(--mono);
+      font-size: 0.923em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      max-inline-size: 60ch;
+    }
+
+    .hint code { font-family: var(--mono); color: var(--text-primary); }
+
+    .status-note {
+      min-block-size: 18px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Native modal import dialog */
+    dialog {
+      margin: auto;
+      inline-size: min(320px, 92vw);
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+
+    dialog:modal { overscroll-behavior: contain; }
+
+    dialog::backdrop {
+      background: rgba(10, 14, 18, 0.6);
+      overscroll-behavior: contain;
+    }
+
+    dialog h1 { font-size: 1.077em; font-weight: 600; }
+
+    textarea {
+      inline-size: 100%;
+      min-block-size: 120px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--text-muted);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    textarea::placeholder { color: var(--text-muted); opacity: 1; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .icon-btn, .nav-btn, .preset, .btn, .segmented button {
+        transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease), opacity 150ms var(--ease);
+      }
+      .btn:active { transition-duration: 60ms; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="studio-head">
+      <span class="studio-title">Настройки Veil</span>
+      <button type="button" class="icon-btn" id="btn-close-studio" aria-label="Закрыть панель">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="nav" role="group" aria-label="Разделы настроек">
+      <button type="button" class="nav-btn" id="tab-btn-theme" aria-pressed="true">Конструктор тем</button>
+      <button type="button" class="nav-btn" id="tab-btn-privacy" aria-pressed="false">Анонимность</button>
+    </div>
+
+    <!-- Panel 1: Theme constructor -->
+    <div class="panel" id="panel-theme">
+      <section class="section" aria-labelledby="h-presets">
+        <h2 id="h-presets">Готовые темы</h2>
+        <div class="presets">
+          <button type="button" class="preset" data-preset="engraving" aria-pressed="true">
+            <span class="preset-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Гравюра</span>
+            <span class="swatches" aria-hidden="true"><i class="swatch" style="background:#0d0d0d"></i><i class="swatch" style="background:#181818"></i><i class="swatch" style="background:#ffffff"></i></span>
+          </button>
+          <button type="button" class="preset" data-preset="dark" aria-pressed="false">
+            <span class="preset-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Obsidian Dark</span>
+            <span class="swatches" aria-hidden="true"><i class="swatch" style="background:#12161b"></i><i class="swatch" style="background:#1a2027"></i><i class="swatch" style="background:#43c0cc"></i></span>
+          </button>
+          <button type="button" class="preset" data-preset="nord" aria-pressed="false">
+            <span class="preset-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Nord Frost</span>
+            <span class="swatches" aria-hidden="true"><i class="swatch" style="background:#242933"></i><i class="swatch" style="background:#2e3440"></i><i class="swatch" style="background:#88c0d0"></i></span>
+          </button>
+          <button type="button" class="preset" data-preset="cyberpunk" aria-pressed="false">
+            <span class="preset-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Cyberpunk</span>
+            <span class="swatches" aria-hidden="true"><i class="swatch" style="background:#0c0814"></i><i class="swatch" style="background:#161024"></i><i class="swatch" style="background:#ff4d94"></i></span>
+          </button>
+          <button type="button" class="preset" data-preset="minimal" aria-pressed="false">
+            <span class="preset-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Minimal Light</span>
+            <span class="swatches" aria-hidden="true"><i class="swatch" style="background:#f3f1ec"></i><i class="swatch" style="background:#fbfaf7"></i><i class="swatch" style="background:#0e606e"></i></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-colors">
+        <h2 id="h-colors">Цвета</h2>
+        <div class="accent-row" id="quick-accents" role="group" aria-label="Быстрый выбор акцента">
+          <button type="button" class="accent-chip" data-accent="#ffffff" style="background:#ffffff" aria-label="Белый" aria-pressed="true"></button>
+          <button type="button" class="accent-chip" data-accent="#43c0cc" style="background:#43c0cc" aria-label="Минеральный бирюзовый" aria-pressed="false"></button>
+          <button type="button" class="accent-chip" data-accent="#d9a441" style="background:#d9a441" aria-label="Янтарный" aria-pressed="false"></button>
+          <button type="button" class="accent-chip" data-accent="#ff4d94" style="background:#ff4d94" aria-label="Розовый" aria-pressed="false"></button>
+          <button type="button" class="accent-chip" data-accent="#88c0d0" style="background:#88c0d0" aria-label="Ледяной" aria-pressed="false"></button>
+        </div>
+        <div class="stack" style="margin-top:12px">
+          <label class="color-row"><span>Акцент</span><input type="color" id="col-accent" value="#43c0cc"></label>
+          <label class="color-row"><span>Фон</span><input type="color" id="col-bg" value="#12161b"></label>
+          <label class="color-row"><span>Панели</span><input type="color" id="col-surface" value="#1a2027"></label>
+          <label class="color-row"><span>Текст</span><input type="color" id="col-text" value="#e8eef4"></label>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-type">
+        <h2 id="h-type">Шрифт и форма</h2>
+        <div class="stack">
+          <div class="field">
+            <label class="field-head" for="sel-font"><span>Семейство шрифта</span></label>
+            <select id="sel-font">
+              <option value="'Bahnschrift', 'Segoe UI', sans-serif">Bahnschrift</option>
+              <option value="'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif">Segoe UI, современный</option>
+              <option value="'Cascadia Code', 'Consolas', monospace">Cascadia Code, моноширинный</option>
+              <option value="Georgia, 'Times New Roman', serif">Georgia, антиква</option>
+              <option value="system-ui, -apple-system, sans-serif">System UI</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-head" for="rng-fontsize"><span>Размер текста</span><span class="field-val" id="val-fontsize">13px</span></label>
+            <input type="range" id="rng-fontsize" min="11" max="17" value="13">
+          </div>
+          <div class="field">
+            <label class="field-head" for="rng-radius"><span>Скругление углов</span><span class="field-val" id="val-radius">8px</span></label>
+            <input type="range" id="rng-radius" min="0" max="18" value="8">
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-window">
+        <h2 id="h-window">Окно</h2>
+        <div class="stack">
+          <div class="segmented" role="group" aria-label="Режим фона окна">
+            <button type="button" data-backdrop="solid" aria-pressed="false">Solid</button>
+            <button type="button" data-backdrop="mica" aria-pressed="true">Mica</button>
+            <button type="button" data-backdrop="acrylic" aria-pressed="false">Acrylic</button>
+          </div>
+          <div class="field">
+            <label class="field-head" for="rng-opacity"><span>Плотность панелей</span><span class="field-val" id="val-opacity">88%</span></label>
+            <input type="range" id="rng-opacity" min="55" max="100" value="88">
+          </div>
+          <label class="check">
+            <input type="checkbox" id="chk-persist" checked>
+            <span>Сохранять тему между запусками</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-share">
+        <h2 id="h-share">Перенос темы</h2>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-export">Копировать JSON</button>
+          <button type="button" class="btn" id="btn-open-import">Импорт JSON</button>
+          <button type="button" class="btn" id="btn-reset-theme">Сбросить</button>
+        </div>
+        <p class="status-note" id="theme-status" role="status"></p>
+      </section>
+    </div>
+
+    <!-- Panel 2: Privacy and proxy -->
+    <div class="panel" id="panel-privacy" hidden>
+      <section class="section" aria-labelledby="h-traffic">
+        <h2 id="h-traffic">Трафик этой сессии</h2>
+        <dl class="ledger">
+          <dt>Трекеров заблокировано</dt>
+          <dd id="stat-blocked">0</dd>
+          <dt>Запросов через прокси</dt>
+          <dd id="stat-total">0</dd>
+        </dl>
+        <div class="route">
+          <span>Локальный маршрут</span>
+          <code id="proxy-port-info">127.0.0.1:----</code>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-filter">
+        <h2 id="h-filter">Фильтрация</h2>
+        <div class="stack">
+          <label class="check">
+            <input type="checkbox" id="chk-block-trackers" checked>
+            <span>Блокировать рекламные и трекинговые домены</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="chk-strip-params" checked>
+            <span>Вырезать utm, fbclid, gclid и yclid из адресов</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-upstream">
+        <h2 id="h-upstream">Внешний прокси или Tor</h2>
+        <div class="stack">
+          <div class="field">
+            <label class="field-head" for="inp-upstream"><span>Адрес SOCKS5 или HTTP</span></label>
+            <input type="text" id="inp-upstream" spellcheck="false" autocomplete="off" placeholder="socks5://127.0.0.1:9050">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-preset-tor">Tor, 9050</button>
+            <button type="button" class="btn" id="btn-clear-proxy">Напрямую</button>
+            <button type="button" class="btn primary" id="btn-apply-privacy">Применить</button>
+          </div>
+          <p class="hint">Пустое поле означает прямое соединение. Для <code>socks5://</code> DNS-запросы разрешаются на стороне прокси, без локальных утечек.</p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="h-search">
+        <h2 id="h-search">Поисковая система</h2>
+        <div class="field">
+          <label class="field-head" for="sel-search"><span>Для запросов из адресной строки</span></label>
+          <select id="sel-search">
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="startpage">Startpage</option>
+            <option value="brave">Brave Search</option>
+          </select>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="import-dialog" closedby="any" aria-labelledby="import-title">
+    <h1 id="import-title">Импорт темы из JSON</h1>
+    <textarea id="import-textarea" aria-labelledby="import-title" spellcheck="false" placeholder='{"preset":"custom","accent":"#43c0cc", ...}'></textarea>
+    <form method="dialog" class="btn-row">
+      <button value="cancel" class="btn" autofocus>Отмена</button>
+      <button value="import" class="btn primary">Применить тему</button>
+    </form>
+  </dialog>
+
+  <script>
+    let currentTheme = null;
+
+    function sendIpc(payload) {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = (hex || '#12161b').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+      const r = parseInt(full.slice(0, 2), 16) || 18;
+      const g = parseInt(full.slice(2, 4), 16) || 22;
+      const b = parseInt(full.slice(4, 6), 16) || 27;
+      return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+    }
+
+    function isDarkHex(hex) {
+      const clean = (hex || '#12161b').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+      const r = parseInt(full.slice(0, 2), 16) || 0;
+      const g = parseInt(full.slice(2, 4), 16) || 0;
+      const b = parseInt(full.slice(4, 6), 16) || 0;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 140;
+    }
+
+    function relLum(hex) {
+      const clean = (hex || '#000000').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+      const lin = i => { const v = (parseInt(full.slice(i, i + 2), 16) || 0) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
+    }
+
+    window.__applyTheme = function(theme) {
+      if (!theme) return;
+      currentTheme = structuredClone(theme);
+      const root = document.documentElement;
+      const alpha = Math.max(0.55, Math.min(1, (theme.opacity || 88) / 100));
+      root.style.colorScheme = isDarkHex(theme.bg_primary) ? 'dark' : 'light';
+      root.style.setProperty('--bg-primary', theme.bg_primary);
+      root.style.setProperty('--bg-surface', theme.bg_surface);
+      root.style.setProperty('--bg-primary-alpha', theme.backdrop === 'solid' ? theme.bg_primary : hexToRgba(theme.bg_primary, alpha));
+      root.style.setProperty('--bg-surface-alpha', theme.backdrop === 'solid' ? theme.bg_surface : hexToRgba(theme.bg_surface, Math.min(1, alpha + 0.06)));
+      root.style.setProperty('--text-primary', theme.text_primary);
+      root.style.setProperty('--text-muted', theme.text_muted);
+      root.style.setProperty('--accent', theme.accent);
+      root.style.setProperty('--accent-soft', hexToRgba(theme.accent, 0.14));
+      root.style.setProperty('--on-accent', relLum(theme.accent) < 0.185 ? '#f8fafc' : '#091217');
+      root.style.setProperty('--border-color', theme.border_color);
+      root.style.setProperty('--font-family', theme.font_family);
+      root.style.setProperty('--font-size', `${theme.font_size || 13}px`);
+      const r = Number(theme.border_radius ?? 10);
+      root.style.setProperty('--radius', `${r}px`);
+      root.style.setProperty('--radius-sm', `${Math.max(0, Math.round(r * 0.72))}px`);
+
+      // Populate controls
+      document.querySelectorAll('.preset').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.preset === theme.preset ? 'true' : 'false');
+      });
+      document.querySelectorAll('.accent-chip').forEach(chip => {
+        chip.setAttribute('aria-pressed', chip.dataset.accent === theme.accent ? 'true' : 'false');
+      });
+      document.getElementById('col-accent').value = theme.accent;
+      document.getElementById('col-bg').value = theme.bg_primary;
+      document.getElementById('col-surface').value = theme.bg_surface;
+      document.getElementById('col-text').value = theme.text_primary;
+
+      const fontSel = document.getElementById('sel-font');
+      if (Array.from(fontSel.options).some(o => o.value === theme.font_family)) {
+        fontSel.value = theme.font_family;
+      }
+
+      document.getElementById('rng-fontsize').value = theme.font_size;
+      document.getElementById('val-fontsize').textContent = `${theme.font_size}px`;
+      document.getElementById('rng-radius').value = theme.border_radius;
+      document.getElementById('val-radius').textContent = `${theme.border_radius}px`;
+      document.getElementById('rng-opacity').value = theme.opacity;
+      document.getElementById('val-opacity').textContent = `${theme.opacity}%`;
+      document.getElementById('chk-persist').checked = Boolean(theme.persist_to_disk);
+
+      document.querySelectorAll('[data-backdrop]').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.backdrop === theme.backdrop ? 'true' : 'false');
+      });
+    };
+
+    window.__syncState = function(state) {
+      if (!state) return;
+      if (state.theme) {
+        window.__applyTheme(state.theme);
+      }
+      document.getElementById('stat-blocked').textContent = String(state.blocked_requests ?? 0);
+      document.getElementById('stat-total').textContent = String(state.total_requests ?? 0);
+      document.getElementById('proxy-port-info').textContent = `127.0.0.1:${state.proxy_port}`;
+      document.getElementById('chk-block-trackers').checked = Boolean(state.block_trackers);
+      document.getElementById('chk-strip-params').checked = Boolean(state.strip_tracking_params);
+      if (document.activeElement !== document.getElementById('inp-upstream')) {
+        document.getElementById('inp-upstream').value = state.upstream_proxy || '';
+      }
+      document.getElementById('sel-search').value = state.search_engine || 'duckduckgo';
+    };
+
+    function pushCustomTheme(mutator) {
+      if (!currentTheme) return;
+      const next = structuredClone(currentTheme);
+      mutator(next);
+      sendIpc({ cmd: 'update_theme', theme: next });
+    }
+
+    // Tab switching inside Studio
+    const tabThemeBtn = document.getElementById('tab-btn-theme');
+    const tabPrivacyBtn = document.getElementById('tab-btn-privacy');
+    const panelTheme = document.getElementById('panel-theme');
+    const panelPrivacy = document.getElementById('panel-privacy');
+
+    tabThemeBtn.addEventListener('click', () => {
+      tabThemeBtn.setAttribute('aria-pressed', 'true');
+      tabPrivacyBtn.setAttribute('aria-pressed', 'false');
+      panelTheme.hidden = false;
+      panelPrivacy.hidden = true;
+    });
+
+    tabPrivacyBtn.addEventListener('click', () => {
+      tabThemeBtn.setAttribute('aria-pressed', 'false');
+      tabPrivacyBtn.setAttribute('aria-pressed', 'true');
+      panelTheme.hidden = true;
+      panelPrivacy.hidden = false;
+    });
+
+    document.getElementById('btn-close-studio').addEventListener('click', () => {
+      sendIpc({ cmd: 'toggle_theme_studio' });
+    });
+
+    // Presets
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sendIpc({ cmd: 'select_preset', preset: btn.dataset.preset });
+      });
+    });
+
+    // Quick accent chips
+    document.querySelectorAll('.accent-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        pushCustomTheme(t => {
+          t.preset = 'custom';
+          t.accent = chip.dataset.accent;
+        });
+      });
+    });
+
+    // Color pickers
+    document.getElementById('col-accent').addEventListener('input', e => pushCustomTheme(t => { t.preset = 'custom'; t.accent = e.target.value; }));
+    document.getElementById('col-bg').addEventListener('input', e => pushCustomTheme(t => { t.preset = 'custom'; t.bg_primary = e.target.value; }));
+    document.getElementById('col-surface').addEventListener('input', e => pushCustomTheme(t => { t.preset = 'custom'; t.bg_surface = e.target.value; }));
+    document.getElementById('col-text').addEventListener('input', e => pushCustomTheme(t => { t.preset = 'custom'; t.text_primary = e.target.value; }));
+
+    // Typography & Geometry
+    document.getElementById('sel-font').addEventListener('change', e => pushCustomTheme(t => { t.preset = 'custom'; t.font_family = e.target.value; }));
+    document.getElementById('rng-fontsize').addEventListener('input', e => {
+      document.getElementById('val-fontsize').textContent = `${e.target.value}px`;
+      pushCustomTheme(t => { t.font_size = Number(e.target.value); });
+    });
+    document.getElementById('rng-radius').addEventListener('input', e => {
+      document.getElementById('val-radius').textContent = `${e.target.value}px`;
+      pushCustomTheme(t => { t.border_radius = Number(e.target.value); });
+    });
+
+    // Backdrop & Opacity
+    document.querySelectorAll('[data-backdrop]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pushCustomTheme(t => { t.backdrop = btn.dataset.backdrop; });
+      });
+    });
+    document.getElementById('rng-opacity').addEventListener('input', e => {
+      document.getElementById('val-opacity').textContent = `${e.target.value}%`;
+      pushCustomTheme(t => { t.opacity = Number(e.target.value); });
+    });
+    document.getElementById('chk-persist').addEventListener('change', e => {
+      pushCustomTheme(t => { t.persist_to_disk = e.target.checked; });
+    });
+
+    // Export / Import / Reset
+    const statusEl = document.getElementById('theme-status');
+    document.getElementById('btn-export').addEventListener('click', async () => {
+      if (!currentTheme) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(currentTheme, null, 2));
+        statusEl.textContent = 'JSON темы скопирован в буфер обмена';
+      } catch {
+        statusEl.textContent = 'Не удалось скопировать в буфер';
+      }
+    });
+
+    const importDialog = document.getElementById('import-dialog');
+    const importTextarea = document.getElementById('import-textarea');
+
+    document.getElementById('btn-open-import').addEventListener('click', () => {
+      importTextarea.value = currentTheme ? JSON.stringify(currentTheme, null, 2) : '';
+      importDialog.showModal();
+    });
+
+    importDialog.addEventListener('close', () => {
+      const action = importDialog.returnValue;
+      importDialog.returnValue = '';
+      if (action === 'import') {
+        try {
+          const parsed = JSON.parse(importTextarea.value);
+          sendIpc({ cmd: 'update_theme', theme: parsed });
+          statusEl.textContent = 'Тема успешно импортирована';
+        } catch {
+          statusEl.textContent = 'Ошибка: некорректный JSON темы';
+        }
+      }
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      importDialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, importDialog); });
+      importDialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, importDialog)) importDialog.close(); });
+    }
+
+    document.getElementById('btn-reset-theme').addEventListener('click', () => {
+      sendIpc({ cmd: 'reset_theme' });
+      statusEl.textContent = 'Тема сброшена к стандартной';
+    });
+
+    // Privacy controls
+    function pushPrivacySettings() {
+      const upstream = document.getElementById('inp-upstream').value.trim();
+      sendIpc({
+        cmd: 'update_privacy',
+        block_trackers: document.getElementById('chk-block-trackers').checked,
+        strip_tracking_params: document.getElementById('chk-strip-params').checked,
+        upstream_proxy: upstream.length > 0 ? upstream : null,
+        search_engine: document.getElementById('sel-search').value,
+      });
+    }
+
+    document.getElementById('chk-block-trackers').addEventListener('change', pushPrivacySettings);
+    document.getElementById('chk-strip-params').addEventListener('change', pushPrivacySettings);
+    document.getElementById('sel-search').addEventListener('change', pushPrivacySettings);
+    document.getElementById('btn-apply-privacy').addEventListener('click', pushPrivacySettings);
+    document.getElementById('btn-preset-tor').addEventListener('click', () => {
+      document.getElementById('inp-upstream').value = 'socks5://127.0.0.1:9050';
+      pushPrivacySettings();
+    });
+    document.getElementById('btn-clear-proxy').addEventListener('click', () => {
+      document.getElementById('inp-upstream').value = '';
+      pushPrivacySettings();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      sendIpc({ cmd: 'request_state' });
+    });
+  </script>
+</body>
+</html>

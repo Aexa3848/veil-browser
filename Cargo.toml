@@ -1,0 +1,29 @@
+[package]
+name = "veil-browser"
+version = "0.1.0"
+edition = "2024"
+description = "Anonymous customizable desktop browser written in pure Rust"
+license = "MIT"
+repository = "https://github.com/Aexa3848/veil-browser"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+window-vibrancy = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+dirs = "6"
+http = "1"
+
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3"
+
+[profile.release]
+strip = "symbols"
+debug = false
+lto = "thin"
+codegen-units = 1
+panic = "abort"

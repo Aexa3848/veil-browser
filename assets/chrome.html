@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ru" data-scheme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Veil Chrome</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-primary: #11151c;
+      --bg-surface: #1a202b;
+      --bg-primary-alpha: rgba(17, 21, 28, 0.90);
+      --bg-surface-alpha: rgba(26, 32, 43, 0.94);
+      --omnibox-bg: #11151c;
+      --hover-bg: rgba(238, 242, 246, 0.06);
+      --active-bg: rgba(238, 242, 246, 0.10);
+      --text-primary: #eef2f6;
+      --text-muted: #9aa7b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --border-color: #283140;
+      --font-family: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+      --font-size: 13px;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --danger-bg: transparent;
+      --danger-border: var(--border-color);
+      --danger-text: var(--text-primary);
+      --danger-solid: #b91c1c;
+      --danger-solid-text: #fff5f5;
+      accent-color: var(--accent);
+      scrollbar-color: var(--border-color) transparent;
+    }
+
+    :root[data-scheme="light"] {
+      --omnibox-bg: #ffffff;
+      --hover-bg: rgba(24, 24, 27, 0.05);
+      --active-bg: rgba(24, 24, 27, 0.09);
+      --danger-solid: #b91c1c;
+      --danger-solid-text: #fff5f5;
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .tabs-scroller {
+        scrollbar-width: auto;
+      }
+      .tabs-scroller::-webkit-scrollbar {
+        width: 3px;
+        height: 3px;
+      }
+      .tabs-scroller::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+      }
+      .tabs-scroller::-webkit-scrollbar-track {
+        background: transparent;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html,
+    body {
+      height: 88px;
+      max-height: 88px;
+      overflow: hidden;
+      background: var(--bg-primary-alpha);
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .chrome-shell {
+      display: flex;
+      flex-direction: column;
+      height: 88px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Row 1: Architectural Tab Strip (39px) */
+    .tab-row {
+      display: flex;
+      align-items: center;
+      height: 39px;
+      padding: 0 14px;
+      gap: 14px;
+      border-bottom: 1px solid var(--border-color);
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .wordmark {
+      font: 700 16px 'Bahnschrift', 'Segoe UI', sans-serif;
+      letter-spacing: .09em;
+      color: var(--text-primary);
+      padding: 2px 14px 0 6px;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .tabs-track {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tabs-scroller {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      min-width: 166px;
+      max-width: 216px;
+      padding: 0 6px 0 11px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tab-item[data-active="true"] {
+      background: var(--bg-surface-alpha);
+      border-color: var(--border-color);
+      color: var(--text-primary);
+      box-shadow: inset 0 -2px var(--accent);
+    }
+
+    .tab-marker {
+      font: 600 12px 'Bahnschrift', 'Segoe UI', sans-serif;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .tab-item[data-active="true"] .tab-marker {
+      color: var(--accent);
+    }
+
+    .tab-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: clamp(12px, .95rem, 15px);
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: left;
+    }
+
+    .tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    .tab-item[data-active="true"] .tab-close {
+      opacity: 0.9;
+    }
+
+    .new-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .session-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .session-code {
+      text-transform: uppercase;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .06em;
+    }
+
+    /* Row 2: Navigation & Address Deck (48px) */
+    .nav-row {
+      display: flex;
+      align-items: center;
+      height: 48px;
+      padding: 0 14px;
+      gap: 14px;
+      background: var(--bg-surface-alpha);
+      flex-shrink: 0;
+    }
+
+    .toolbar-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .actions-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-inline-size: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nav-icon-btn {
+      width: 32px;
+      padding: 0;
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+
+    .icon-btn[aria-pressed="true"] svg {
+      color: var(--accent);
+    }
+
+    .icon-btn[aria-disabled="true"] {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .shield-btn {
+      padding: 0 10px;
+    }
+
+    .shield-icon {
+      color: var(--accent);
+    }
+
+    .shield-btn[data-shield-active="false"] .shield-icon {
+      color: var(--text-muted);
+    }
+
+    .shield-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .panic-btn {
+      padding: 0 11px;
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+      font-weight: 600;
+    }
+
+    .actions-toolbar .icon-btn {
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    @media (max-width: 820px) {
+      .nav-row, .actions-toolbar { gap: 6px; }
+      .nav-row { padding-inline: 8px; }
+      #btn-studio span, #btn-panic span { display: none; }
+    }
+
+    /* Omnibox Centerpiece */
+    .omnibox-form {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 180px;
+      height: 34px;
+      padding: 0 12px;
+      gap: 10px;
+      border-radius: var(--radius);
+      background: var(--omnibox-bg);
+      border: 1px solid var(--border-color);
+    }
+
+    .omnibox-form:focus-within {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent-soft);
+      outline-offset: 0;
+    }
+
+    .lock-icon {
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .omnibox-form:focus-within .lock-icon {
+      color: var(--accent);
+    }
+
+    .omnibox-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      caret-color: var(--accent);
+      font-family: inherit;
+      font-size: var(--font-size);
+      user-select: text;
+    }
+
+    .omnibox-input::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
+    .omnibox-input::selection {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    /* Toast feedback */
+    .toast-banner {
+      position: fixed;
+      right: 14px;
+      top: 5px;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    .toast-banner[data-visible="true"] {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tab-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      .tab-item:hover:not([data-active="true"]) {
+        background: var(--hover-bg);
+        color: var(--text-primary);
+      }
+      .tab-close:hover {
+        background: var(--danger-solid);
+        color: var(--danger-solid-text);
+        opacity: 1;
+      }
+      .new-tab-btn:hover {
+        background: var(--hover-bg);
+        color: var(--text-primary);
+      }
+      .icon-btn:hover:not([aria-disabled="true"]):not(.panic-btn):not([aria-pressed="true"]) {
+        background: var(--hover-bg);
+        border-color: var(--border-color);
+      }
+      .panic-btn:hover {
+        background: var(--danger-solid);
+        border-color: var(--danger-solid);
+        color: var(--danger-solid-text);
+      }
+    }
+
+    .icon-btn:active:not([aria-disabled="true"]),
+    .new-tab-btn:active {
+      background: var(--active-bg);
+    }
+
+    .panic-btn:active {
+      background: var(--danger-solid);
+      color: var(--danger-solid-text);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .tab-item,
+      .tab-close,
+      .new-tab-btn,
+      .icon-btn,
+      .omnibox-form {
+        transition:
+          background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+          color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .toast-banner {
+        transition:
+          opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    @media (forced-colors: active) {
+      .icon-btn[aria-pressed="true"],
+      .tab-item[data-active="true"] {
+        outline: 2px solid Highlight;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="chrome-shell">
+    <!-- Row 1: Architectural Tab Strip -->
+    <div class="tab-row">
+      <span class="wordmark">VEIL°</span>
+      <div class="tabs-track">
+        <div class="tabs-scroller" id="tabs-container" role="tablist" aria-label="Открытые вкладки"></div>
+
+        <button type="button" class="new-tab-btn" id="btn-new-tab" aria-label="Новая вкладка" title="Новая вкладка (Ctrl+T)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="session-readout" id="session-badge" title="Изолированная эфемерная сессия (очищается при закрытии)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          <path d="m1 1 22 22"/>
+        </svg>
+        <span class="session-code" id="session-label">Сессия --------</span>
+      </div>
+    </div>
+
+    <!-- Row 2: Navigation & Omnibox Deck -->
+    <div class="nav-row">
+      <div role="toolbar" focusgroup="toolbar wrap" aria-label="Навигация" class="toolbar-cluster" id="nav-toolbar">
+        <div role="group" aria-label="История страницы" class="toolbar-cluster">
+          <button type="button" class="icon-btn nav-icon-btn" id="btn-back" aria-label="Назад" title="Назад (Alt+Стрелка влево)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn nav-icon-btn" id="btn-forward" aria-label="Вперёд" title="Вперёд (Alt+Стрелка вправо)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn nav-icon-btn" id="btn-reload" aria-label="Обновить страницу" title="Обновить (Ctrl+R)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+              <path d="M21 3v5h-5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <form class="omnibox-form" id="omnibox-form" autocomplete="off">
+        <span class="lock-icon" id="lock-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="url-input"
+          class="omnibox-input"
+          aria-label="Адрес сайта или поисковый запрос"
+          placeholder="Введите адрес или поисковый запрос"
+          spellcheck="false"
+        />
+      </form>
+
+      <div role="toolbar" focusgroup="toolbar wrap" aria-label="Защита и кастомизация" class="actions-toolbar" id="actions-toolbar">
+        <div role="group" aria-label="Приватность и темы" class="toolbar-cluster">
+          <button type="button" class="icon-btn shield-btn" id="btn-shield" data-shield-active="true" aria-label="Щит приватности и прокси" title="Заблокировано трекеров встроенным прокси (открыть настройки)">
+            <svg class="shield-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span class="shield-count" id="blocked-count">0</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="btn-studio" aria-pressed="false" aria-label="Конструктор тем" title="Конструктор тем и параметры анонимности">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"/>
+              <line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/>
+              <line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="2" y1="14" x2="6" y2="14"/>
+              <line x1="10" y1="8" x2="14" y2="8"/>
+              <line x1="18" y1="16" x2="22" y2="16"/>
+            </svg>
+            <span>Темы</span>
+          </button>
+        </div>
+
+        <span role="separator" aria-orientation="vertical" class="toolbar-sep"></span>
+
+        <div role="group" aria-label="Экстренный сброс" class="toolbar-cluster">
+          <button type="button" class="icon-btn panic-btn" id="btn-panic" aria-label="Кнопка паники: сбросить сессию" title="Мгновенно уничтожить вкладки, cookies и кэш (Ctrl+Shift+X)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18"/>
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+              <path d="m10 11 4 4m0-4-4 4"/>
+            </svg>
+            <span>Паника</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toast" data-visible="false" aria-hidden="true"></div>
+  <p role="status" class="sr-only" id="live-status"></p>
+
+  <script>
+    function sendIpc(payload) {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = (hex || '#11151c').replace('#', '');
+      const full = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean.padEnd(6, '0');
+      const r = parseInt(full.slice(0, 2), 16) || 17;
+      const g = parseInt(full.slice(2, 4), 16) || 21;
+      const b = parseInt(full.slice(4, 6), 16) || 28;
+      return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+    }
+
+    function isDarkHex(hex) {
+      const clean = (hex || '#11151c').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+      const r = parseInt(full.slice(0, 2), 16) || 0;
+      const g = parseInt(full.slice(2, 4), 16) || 0;
+      const b = parseInt(full.slice(4, 6), 16) || 0;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 140;
+    }
+
+    window.__applyTheme = function(theme) {
+      if (!theme) return;
+      const root = document.documentElement;
+      const dark = isDarkHex(theme.bg_primary);
+      const alpha = Math.max(0.55, Math.min(1, (theme.opacity || 88) / 100));
+      const surfaceAlpha = Math.min(1, alpha + 0.05);
+
+      root.dataset.scheme = dark ? 'dark' : 'light';
+      root.style.colorScheme = dark ? 'dark' : 'light';
+      root.style.setProperty('--bg-primary', theme.bg_primary);
+      root.style.setProperty('--bg-surface', theme.bg_surface);
+      root.style.setProperty(
+        '--bg-primary-alpha',
+        theme.backdrop === 'solid' ? theme.bg_primary : hexToRgba(theme.bg_primary, alpha)
+      );
+      root.style.setProperty(
+        '--bg-surface-alpha',
+        theme.backdrop === 'solid' ? theme.bg_surface : hexToRgba(theme.bg_surface, surfaceAlpha)
+      );
+      root.style.setProperty(
+        '--omnibox-bg',
+        dark ? theme.bg_primary : theme.bg_surface
+      );
+      root.style.setProperty('--text-primary', theme.text_primary);
+      root.style.setProperty('--text-muted', theme.text_muted);
+      root.style.setProperty('--accent', theme.accent);
+      root.style.setProperty('--accent-soft', hexToRgba(theme.accent, dark ? 0.16 : 0.12));
+      root.style.setProperty('--border-color', theme.border_color);
+      root.style.setProperty('--font-family', theme.font_family);
+      root.style.setProperty('--font-size', `${theme.font_size || 13}px`);
+
+      const r = Number(theme.border_radius ?? 8);
+      root.style.setProperty('--radius', `${r}px`);
+      root.style.setProperty('--radius-sm', `${Math.max(0, Math.round(r * 0.72))}px`);
+    };
+
+    const urlInput = document.getElementById('url-input');
+    const tabsContainer = document.getElementById('tabs-container');
+    const blockedCountEl = document.getElementById('blocked-count');
+    const shieldBtn = document.getElementById('btn-shield');
+    const sessionLabelEl = document.getElementById('session-label');
+    const studioBtn = document.getElementById('btn-studio');
+    const toastEl = document.getElementById('toast');
+    const liveStatusEl = document.getElementById('live-status');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      if (!msg) return;
+      toastEl.textContent = msg;
+      toastEl.dataset.visible = 'true';
+      liveStatusEl.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.dataset.visible = 'false';
+      }, 2400);
+    }
+
+    window.__syncState = function(state) {
+      if (!state) return;
+      if (state.theme) {
+        window.__applyTheme(state.theme);
+      }
+
+      sessionLabelEl.textContent = `Сессия ${state.session_id || '--------'}`;
+      blockedCountEl.textContent = String(state.blocked_requests ?? 0);
+      studioBtn.setAttribute('aria-pressed', state.studio_open ? 'true' : 'false');
+
+      const shieldActive = state.block_trackers !== false;
+      shieldBtn.dataset.shieldActive = shieldActive ? 'true' : 'false';
+      if (state.proxy_port) {
+        shieldBtn.title = shieldActive
+          ? `Фильтрация трекеров активна (127.0.0.1:${state.proxy_port}) — заблокировано: ${state.blocked_requests ?? 0}`
+          : `Фильтрация трекеров отключена (127.0.0.1:${state.proxy_port})`;
+      }
+
+      if (document.activeElement !== urlInput) {
+        urlInput.value = state.active_url === 'veil://newtab' ? '' : (state.active_url || '');
+      }
+
+      tabsContainer.innerHTML = '';
+      for (const [index, tab] of (state.tabs || []).entries()) {
+        const btn = document.createElement('div');
+        btn.className = 'tab-item';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('tabindex', tab.active ? '0' : '-1');
+        btn.setAttribute('aria-selected', tab.active ? 'true' : 'false');
+        btn.dataset.active = tab.active ? 'true' : 'false';
+        btn.dataset.tabId = String(tab.id);
+        btn.title = tab.title || tab.url;
+
+        const marker = document.createElement('span');
+        marker.className = 'tab-marker';
+        marker.textContent = String(index + 1).padStart(2, '0');
+        marker.setAttribute('aria-hidden', 'true');
+
+        const title = document.createElement('span');
+        title.className = 'tab-title';
+        title.textContent = tab.title || 'Новая вкладка';
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'tab-close';
+        closeBtn.setAttribute('aria-label', `Закрыть вкладку ${tab.title || ''}`.trim());
+        closeBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sendIpc({ cmd: 'close_tab', id: tab.id });
+        });
+
+        btn.addEventListener('click', () => {
+          sendIpc({ cmd: 'switch_tab', id: tab.id });
+        });
+        btn.addEventListener('auxclick', (e) => {
+          if (e.button === 1) {
+            e.preventDefault();
+            sendIpc({ cmd: 'close_tab', id: tab.id });
+          }
+        });
+
+        btn.append(marker, title, closeBtn);
+        tabsContainer.append(btn);
+
+        if (tab.active) {
+          btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+
+      if (state.toast) {
+        showToast(state.toast);
+      }
+    };
+
+    tabsContainer.addEventListener('keydown', (e) => {
+      const tabs = Array.from(tabsContainer.querySelectorAll('[role="tab"]'));
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+
+      let next = -1;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const id = Number(tabs[idx].dataset.tabId);
+        if (id) sendIpc({ cmd: 'switch_tab', id });
+        return;
+      } else if (e.key === 'Delete') {
+        e.preventDefault();
+        const id = Number(tabs[idx].dataset.tabId);
+        if (id) sendIpc({ cmd: 'close_tab', id });
+        return;
+      }
+
+      if (next !== -1) {
+        e.preventDefault();
+        tabs.forEach((t, i) => (t.tabIndex = i === next ? 0 : -1));
+        tabs[next].focus();
+      }
+    });
+
+    document.getElementById('omnibox-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = urlInput.value.trim();
+      if (val) {
+        sendIpc({ cmd: 'navigate', input: val });
+        urlInput.blur();
+      }
+    });
+
+    urlInput.addEventListener('focus', () => urlInput.select());
+
+    document.getElementById('btn-new-tab').addEventListener('click', () => sendIpc({ cmd: 'new_tab', url: null }));
+    document.getElementById('btn-back').addEventListener('click', () => sendIpc({ cmd: 'go_back' }));
+    document.getElementById('btn-forward').addEventListener('click', () => sendIpc({ cmd: 'go_forward' }));
+    document.getElementById('btn-reload').addEventListener('click', () => sendIpc({ cmd: 'reload' }));
+    document.getElementById('btn-studio').addEventListener('click', () => sendIpc({ cmd: 'toggle_theme_studio' }));
+    document.getElementById('btn-shield').addEventListener('click', () => sendIpc({ cmd: 'toggle_theme_studio' }));
+    document.getElementById('btn-panic').addEventListener('click', () => sendIpc({ cmd: 'panic' }));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyX') {
+        e.preventDefault();
+        sendIpc({ cmd: 'panic' });
+      } else if (e.ctrlKey && !e.shiftKey && e.code === 'KeyT') {
+        e.preventDefault();
+        sendIpc({ cmd: 'new_tab', url: null });
+      } else if (e.ctrlKey && !e.shiftKey && e.code === 'KeyL') {
+        e.preventDefault();
+        urlInput.focus();
+      } else if (e.ctrlKey && !e.shiftKey && e.code === 'KeyR') {
+        e.preventDefault();
+        sendIpc({ cmd: 'reload' });
+      }
+    });
+
+    // Roving-tabindex fallback when native focusgroup is unavailable
+    if (!('focusGroup' in HTMLElement.prototype)) {
+      for (const bar of document.querySelectorAll('[role="toolbar"]')) {
+        const items = Array.from(bar.querySelectorAll('button'));
+        items.forEach((b, i) => (b.tabIndex = i ? -1 : 0));
+        bar.addEventListener('focusin', ({ target }) => {
+          if (items.includes(target)) items.forEach((b) => (b.tabIndex = b === target ? 0 : -1));
+        });
+        bar.addEventListener('keydown', (e) => {
+          const idx = items.indexOf(document.activeElement);
+          if (idx === -1) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % items.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + items.length) % items.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = items.length - 1;
+          if (next !== -1) {
+            e.preventDefault();
+            items[next].focus();
+          }
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      sendIpc({ cmd: 'request_state' });
+    });
+  </script>
+</body>
+</html>

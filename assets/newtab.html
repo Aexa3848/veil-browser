@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru" data-scheme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Новая вкладка</title>
+  <style>
+    :root {
+      --bg-primary: #0d0d0d;
+      --text-primary: #fafafa;
+      --accent: #fff;
+      --font-family: 'Bahnschrift', 'Segoe UI', sans-serif;
+      --font-size: 14px;
+      --radius: 3px;
+      --gutter: clamp(38px, 8.25vw, 15vh);
+      --edge: clamp(18px, 3.8vw, 7vh);
+      --ink: var(--text-primary);
+      --shade: #000;
+      --veil: color-mix(in srgb, var(--bg-primary) 78%, transparent);
+      --soft: color-mix(in srgb, var(--ink) 85%, transparent);
+      --display: 'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif;
+      font-size: var(--font-size);
+      font-variant-numeric: tabular-nums;
+      scrollbar-width: thin;
+    }
+
+    :root[data-scheme="light"] { --shade: #fff; }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: var(--ink); color: var(--shade); }
+    body {
+      background: var(--bg-primary);
+      font-family: var(--font-family);
+      color: var(--ink);
+    }
+    button, input {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      text-shadow: inherit;
+    }
+    button {
+      cursor: pointer;
+      text-transform: inherit;
+      text-align: left;
+      border-radius: var(--radius);
+    }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    button:active { transform: translateY(1px); }
+
+    .workspace {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      min-height: 100vh;
+      padding: clamp(20px, 6.4vh, 84px) var(--edge) clamp(12px, 4vh, 58px) var(--gutter);
+      text-transform: uppercase;
+      text-shadow: 0 1px 5px color-mix(in srgb, var(--shade) 82%, transparent);
+    }
+
+    .backdrop {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      overflow: hidden;
+      container-type: size;
+      pointer-events: none;
+    }
+    .backdrop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(0deg, var(--veil), transparent 44%),
+        linear-gradient(90deg, var(--veil), color-mix(in srgb, var(--bg-primary) 54%, transparent) 29%, transparent 47%, transparent 74%, var(--veil));
+    }
+    /* Keep the print and the moving eye in one 1672 × 941 coordinate system. */
+    .engraving {
+      --anchor: 50%;
+      position: absolute;
+      width: max(100cqw, 100cqh * 1672 / 941);
+      aspect-ratio: 1672 / 941;
+      left: var(--anchor);
+      top: 46%;
+      transform: translate(calc(-1 * var(--anchor)), -46%);
+      background: url("engraving.png") center / 100% 100% no-repeat;
+    }
+    #gaze {
+      position: absolute;
+      left: calc(100% * 680 / 1672);
+      top: calc(100% * 370 / 941);
+      width: calc(100% * 340 / 1672);
+      height: calc(100% * 210 / 941);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #gaze { display: none; }
+    }
+    .masthead, .session-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .masthead, .directory, .session-footer, .tab-position {
+      font-family: var(--display);
+      font-variation-settings: 'wdth' 85;
+    }
+    h1, time, .name {
+      display: block;
+      font-size: clamp(1rem, 1.38vw, 1.6rem);
+      line-height: 1.1;
+      font-weight: 650;
+      letter-spacing: .025em;
+    }
+    .caption {
+      display: block;
+      margin-top: 3px;
+      font-size: clamp(.78rem, .94vw, 1.05rem);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: .045em;
+      color: var(--soft);
+    }
+    .clock { text-align: right; }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 3vh 0 9vh;
+      gap: clamp(14px, 3.3vh, 48px);
+    }
+
+    /* The two rings keep their proportions independently of the selected UI font. */
+    .monogram {
+      display: flex;
+      gap: .055em;
+      font-size: clamp(64px, min(12.9vw, 22vh), 260px);
+      height: .8em;
+    }
+    .monogram::before, .monogram::after {
+      content: "";
+      border: .116em solid currentColor;
+      border-radius: 1em;
+    }
+    .monogram::before { width: .43em; height: .704em; align-self: end; }
+    .monogram::after { width: .295em; height: .295em; border-width: .092em; }
+
+    .search {
+      position: relative;
+      width: clamp(260px, 28vw, 490px);
+    }
+    .search-label {
+      position: absolute;
+      right: calc(100% + var(--gutter) * .34);
+      top: 0;
+      height: 100%;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      border-block: 1px solid var(--soft);
+      text-align: center;
+      padding-block: 3px;
+      font: 550 .75rem var(--display);
+      letter-spacing: .32em;
+    }
+    .engines {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.2vw, 22px);
+      font: 550 clamp(.79rem, 1vw, 1.1rem) var(--display);
+      font-variation-settings: 'wdth' 85;
+    }
+    .engines button {
+      position: relative;
+      padding: 3px 5px 2px;
+      letter-spacing: .025em;
+      border-radius: 0;
+      color: var(--soft);
+    }
+    .engines button::after { content: ""; position: absolute; inset: -6px 0; }
+    .engines button:hover { color: var(--ink); background: var(--veil); }
+    .engines button[aria-pressed="true"], .tab-position strong {
+      color: var(--bg-primary);
+      background: var(--ink);
+      text-shadow: none;
+    }
+    .command-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: clamp(6px, 1.7vh, 20px);
+      border-bottom: 1px solid var(--soft);
+    }
+    .command-bar:focus-within { border-color: var(--accent); box-shadow: 0 1px var(--accent); }
+    .command-bar input {
+      min-width: 0;
+      flex: 1;
+      outline: none;
+      font-size: clamp(1.06rem, 1.35vw, 1.5rem);
+      height: 2.55em;
+      caret-color: var(--accent);
+    }
+    .command-bar input::placeholder { color: var(--soft); }
+    .command-bar:has(input:not(:placeholder-shown)) { background: var(--veil); padding-left: 8px; }
+    .command-bar button {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 34px;
+    }
+    .command-bar button:hover { color: var(--bg-primary); background: var(--ink); }
+    .tab-position {
+      position: absolute;
+      right: var(--edge);
+      top: 50%;
+      transform: translateY(-50%);
+      display: grid;
+      text-align: center;
+      font-size: clamp(1rem, 1.35vw, 1.5rem);
+      font-weight: 600;
+    }
+    .tab-position strong { padding: 2px 3px 0; }
+
+    /* Quick destinations and their keyboard shortcuts */
+    .directory {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.5vw;
+      margin-right: calc(var(--gutter) - var(--edge));
+    }
+    .quick-tile {
+      display: grid;
+      justify-items: start;
+      align-content: start;
+      padding: 9px 0;
+    }
+    .quick-tile kbd {
+      font: inherit;
+      font-size: clamp(1.85rem, min(2.85vw, 5.2vh), 3.9rem);
+      line-height: 1;
+      font-weight: 650;
+      margin-bottom: clamp(9px, 2.2vh, 32px);
+    }
+    .quick-tile:hover kbd, .quick-tile:focus-visible kbd, .quick-tile[aria-pressed="true"] kbd {
+      color: var(--bg-primary);
+      background: var(--ink);
+      box-shadow: 4px 0 var(--ink), -4px 0 var(--ink);
+      text-shadow: none;
+    }
+    .session-footer {
+      margin-top: clamp(14px, 3.3vh, 50px);
+      font-weight: 550;
+      font-size: clamp(.85rem, 1.14vw, 1.3rem);
+      letter-spacing: .035em;
+    }
+    .stats, .panic { display: flex; align-items: center; gap: 10px; }
+    .stats { min-width: 0; white-space: nowrap; }
+    #m-route {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-left: 12px;
+      border-left: 1px solid var(--soft);
+      color: var(--soft);
+    }
+    .panic { flex: none; min-height: 34px; font-size: .89em; letter-spacing: inherit; }
+    .panic:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      button, .command-bar, kbd { transition: background-color .15s, color .15s, box-shadow .15s; }
+    }
+    @media (max-height: 580px) {
+      .workspace { padding-block: 18px 10px; }
+      .hero { padding-block: 18px 22px; }
+      .session-footer { margin-top: 6px; }
+    }
+    @media (max-width: 880px) {
+      .directory { margin-right: 0; gap: 8px; }
+      .name { font-size: min(.94rem, 1.93vw); letter-spacing: 0; }
+      .caption { letter-spacing: .01em; }
+      .search { width: 240px; }
+      .engines { gap: 5px; font-size: .75rem; }
+      .command-bar { gap: 6px; }
+      .command-bar input { font-size: 1rem; }
+    }
+    @media (max-width: 700px) {
+      .workspace { --gutter: 24px; --edge: 24px; }
+      .search-label, #m-route { display: none; }
+      .directory { grid-template-columns: repeat(3, 1fr); row-gap: 0; }
+      .quick-tile { grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
+      .quick-tile kbd { grid-row: span 2; font-size: 1.3rem; margin: 0; }
+      .name { font-size: min(.94rem, 14px); }
+      .quick-tile .caption { display: none; }
+      .tab-position { top: 41%; }
+      .search { background: var(--veil); padding: 8px; width: min(100%, 280px); }
+    }
+    @media (max-width: 490px) {
+      .directory { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding-block: 22px; }
+      .tab-position, .panic span { display: none; }
+      .monogram { font-size: 72px; }
+      .engraving { --anchor: 30%; }
+    }
+    @media (max-width: 700px) and (max-height: 470px) {
+      .workspace { padding-block: 14px 8px; }
+      .hero { padding-block: 12px; gap: 10px; }
+      .quick-tile { padding-block: 6px; }
+      .session-footer { margin-top: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <div class="backdrop" aria-hidden="true">
+      <div class="engraving">
+        <canvas id="gaze" width="340" height="210"></canvas>
+      </div>
+    </div>
+    <header class="masthead">
+      <div>
+        <h1>Veil Browser</h1>
+        <span class="caption" title="При выходе история, cookies и кэш удаляются">Приватный сеанс</span>
+      </div>
+      <div class="clock">
+        <time id="clock"></time>
+        <span class="caption" id="date"></span>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div class="monogram" aria-hidden="true"></div>
+      <div class="search">
+        <label class="search-label" for="nt-input">Поиск</label>
+        <div class="engines" role="group" aria-label="Поисковая система сеанса">
+          <button type="button" data-engine="duckduckgo" aria-pressed="true">DuckDuckGo</button>
+          <button type="button" data-engine="startpage" aria-pressed="false">Startpage</button>
+          <button type="button" data-engine="brave" aria-pressed="false">Brave</button>
+        </div>
+        <form class="command-bar" id="nt-search-form" role="search" autocomplete="off">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input type="text" id="nt-input" aria-label="Поиск или адрес сайта" placeholder="Запрос или адрес сайта" spellcheck="false" autofocus>
+          <button type="submit" aria-label="Открыть" title="Открыть (Enter)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M2 12h19m-7-7 7 7-7 7"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="tab-position" id="tab-position" title="Активная вкладка и всего вкладок">
+      <span id="current-tab">01</span><strong id="total-tabs">01</strong>
+    </div>
+
+    <nav class="directory" aria-label="Быстрый переход по клавишам 1–5 вне строки поиска">
+      <button class="quick-tile" data-key="1" data-url="https://duckduckgo.com" title="duckduckgo.com (1)">
+        <kbd>01</kbd><span class="name">DuckDuckGo</span><span class="caption">Частный поиск</span>
+      </button>
+      <button class="quick-tile" data-key="2" data-url="https://browserleaks.com" title="browserleaks.com (2)">
+        <kbd>02</kbd><span class="name">BrowserLeaks</span><span class="caption">Проверка утечек</span>
+      </button>
+      <button class="quick-tile" data-key="3" data-url="https://check.torproject.org" title="check.torproject.org (3)">
+        <kbd>03</kbd><span class="name">Tor Check</span><span class="caption">Проверка Tor</span>
+      </button>
+      <button class="quick-tile" data-key="4" data-url="https://www.wikipedia.org" title="wikipedia.org (4)">
+        <kbd>04</kbd><span class="name">Wikipedia</span><span class="caption">Энциклопедия</span>
+      </button>
+      <button class="quick-tile" data-key="5" id="nt-open-themes" aria-pressed="false" title="Открыть или закрыть настройки (5)">
+        <kbd>05</kbd><span class="name">Настройки</span><span class="caption">Тема и прокси</span>
+      </button>
+    </nav>
+
+    <footer class="session-footer">
+      <div class="stats">
+        <span>Заблокировано трекеров</span><strong id="m-blocked">0</strong>
+        <span id="m-route" title="Сетевой маршрут">127.0.0.1</span>
+      </div>
+      <button class="panic" id="nt-panic" aria-label="Сбросить сеанс" title="Закрыть вкладки и удалить данные сеанса (Ctrl+Shift+X)">
+        <span>Сбросить сеанс</span>
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M11 2a10 10 0 0 0-9 9h9ZM13 2a10 10 0 0 1 9 9h-9ZM11 22a10 10 0 0 1-9-9h9ZM13 22a10 10 0 0 0 9-9h-9Z"/>
+        </svg>
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    /* __INITIAL_STATE_INJECTION__ */
+
+    function sendIpc(payload) {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    const searchForm = document.getElementById('nt-search-form');
+    const searchInput = document.getElementById('nt-input');
+    const engines = document.querySelectorAll('[data-engine]');
+    const twoDigits = n => String(n).padStart(2, '0');
+
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById('clock');
+      clock.dateTime = now.toISOString();
+      clock.textContent = twoDigits(now.getHours()) + ':' + twoDigits(now.getMinutes());
+      document.getElementById('date').textContent = now.toLocaleDateString('ru-RU');
+      setTimeout(updateClock, 60000 - Date.now() % 60000);
+    }
+    updateClock();
+
+    window.__applyTheme = function(theme) {
+      const root = document.documentElement;
+      const hex = theme.bg_primary.slice(1);
+      const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
+      const [r, g, b] = full.match(/../g).map(pair => parseInt(pair, 16));
+      const dark = .2126 * r + .7152 * g + .0722 * b < 140;
+      root.dataset.scheme = root.style.colorScheme = dark ? 'dark' : 'light';
+      root.style.setProperty('--bg-primary', theme.bg_primary);
+      root.style.setProperty('--text-primary', theme.text_primary);
+      root.style.setProperty('--accent', theme.accent);
+      root.style.setProperty('--font-family', theme.font_family);
+      root.style.setProperty('--font-size', theme.font_size + 'px');
+      root.style.setProperty('--radius', theme.border_radius + 'px');
+    };
+
+    window.__syncState = function(state) {
+      if (!state) return;
+      if (state.theme) window.__applyTheme(state.theme);
+      document.getElementById('m-blocked').textContent = String(state.blocked_requests ?? 0);
+      document.getElementById('m-route').textContent = state.upstream_proxy
+        || (state.proxy_port ? '127.0.0.1:' + state.proxy_port : '127.0.0.1');
+      document.getElementById('nt-open-themes').setAttribute('aria-pressed', String(!!state.studio_open));
+      if (state.tabs?.length) {
+        const index = state.tabs.findIndex(tab => tab.active) + 1;
+        document.getElementById('current-tab').textContent = twoDigits(index);
+        document.getElementById('total-tabs').textContent = twoDigits(state.tabs.length);
+        document.getElementById('tab-position').title = 'Вкладка ' + index + ' из ' + state.tabs.length;
+      }
+      for (const button of engines) {
+        button.setAttribute('aria-pressed', String(button.dataset.engine === state.search_engine));
+      }
+    };
+
+    window.__syncState(window.__VEIL_BOOT_STATE__);
+
+    for (const button of engines) {
+      button.addEventListener('click', () => {
+        sendIpc({ cmd: 'select_search_engine', engine: button.dataset.engine });
+        searchInput.focus();
+      });
+    }
+
+    searchForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const input = searchInput.value.trim();
+      if (input) sendIpc({ cmd: 'navigate', input });
+      else searchInput.focus();
+    });
+
+    document.querySelectorAll('[data-url]').forEach(tile => {
+      tile.addEventListener('click', () => sendIpc({ cmd: 'navigate', input: tile.dataset.url }));
+    });
+    document.getElementById('nt-open-themes').addEventListener('click', () => {
+      sendIpc({ cmd: 'toggle_theme_studio' });
+    });
+    document.getElementById('nt-panic').addEventListener('click', () => sendIpc({ cmd: 'panic' }));
+
+    window.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyX') {
+        e.preventDefault();
+        sendIpc({ cmd: 'panic' });
+      } else if (e.ctrlKey && !e.shiftKey && e.code === 'KeyT') {
+        e.preventDefault();
+        sendIpc({ cmd: 'new_tab', url: null });
+      } else if (document.activeElement === searchInput) {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        if (searchInput.value) searchInput.value = '';
+        else searchInput.blur();
+      } else if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (e.key === '/') {
+          e.preventDefault();
+          searchInput.focus();
+        } else if (/^[1-5]$/.test(e.key)) {
+          e.preventDefault();
+          document.querySelector('[data-key="' + e.key + '"]').click();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => sendIpc({ cmd: 'request_state' }));
+  </script>
+  <script src="gaze.js"></script>
+</body>
+</html>
